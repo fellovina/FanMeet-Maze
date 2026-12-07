@@ -1,0 +1,1 @@
+console.log("Fanmeet Maze jalan!");
