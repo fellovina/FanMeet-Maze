@@ -9,3 +9,8 @@ export const goal = [ROWS - 1, COLS - 1];
 export function createGrid() {
   return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 }
+
+// 0 = kosong, 1 = tembok, 2 = kerumunan
+export function biaya(nilaiSel) {
+  return nilaiSel === 2 ? 5 : 1;
+}

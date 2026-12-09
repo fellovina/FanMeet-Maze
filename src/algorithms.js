@@ -1,3 +1,5 @@
+import { biaya } from "./grid.js";
+
 const key = (r, c) => r + "," + c;
 
 export function bfs(grid, start, goal) {
@@ -118,7 +120,7 @@ export function astar(grid, start, goal) {
       if (grid[nr][nc] === 1) continue;
       if (closed.has(key(nr, nc))) continue;
 
-      const gBaru = g[key(r, c)] + 1;
+      const gBaru = g[key(r, c)] + biaya(grid[nr][nc]);
       if (g[key(nr, nc)] === undefined || gBaru < g[key(nr, nc)]) {
         g[key(nr, nc)] = gBaru;
         parent[key(nr, nc)] = [r, c];

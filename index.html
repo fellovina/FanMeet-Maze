@@ -13,8 +13,35 @@
     <button id="btnReset">Reset</button>
     <button id="btnAstar">Cari Jalan (A*)</button>
   </div>
+  <div id="artistBar"></div>
+  <div>
+    <input type="text" id="namaArtis" placeholder="Nama artis">
+    <input type="file" id="fotoArtis" accept="image/*">
+    <button id="btnTambah">+ Tambah artis</button>
+    <button id="btnHapus">🗑️ Hapus bias terpilih</button>
+  </div>
+  <div>
+    Alat gambar:
+    <button id="alatTembok" class="aktif">█ Tembok</button>
+    <button id="alatKerumunan">👥 Kerumunan</button>
+  </div>
   <canvas id="board" width="600" height="600"></canvas>
   <p id="info"></p>
+  <h2>🎨 Studio Dekorasi</h2>
+  <div>
+    <button id="btnEditStudio">✏️ Edit bias terpilih</button>
+    <button id="bentukBulat" class="aktif">⚪ Bulat</button>
+    <button id="bentukKotak">▢ Kotak</button>
+    <button id="btnPakaiGoal">💾 Simpan & pakai sebagai goal</button>
+    <button id="btnUnduh">⬇️ Unduh PNG</button>
+  </div>
+  <div id="paletStiker"></div>
+  <div>
+    Ukuran stiker: <input type="range" id="ukuranStiker" min="20" max="250" value="70">
+    Putar stiker: <input type="range" id="putarStiker" min="-180" max="180" value="0">
+    <button id="btnHapusStiker">🗑️ Hapus stiker</button>
+  </div>
+<canvas id="studio" width="400" height="400"></canvas>
   <script type="module" src="src/main.js"></script>
 </body>
 </body>
