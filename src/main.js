@@ -1,8 +1,9 @@
-import { createGrid, start, goal, biaya } from "./grid.js";
+import { createGrid, start, goal, biaya, GRID_SIZES, setGridSize } from "./grid.js";
 import { bfs, dfs, astar } from "./algorithms.js";
 import { artists, tambahArtis, hapusArtis, muatArtis, simpanArtis } from "./artists.js";
 import { muatStudio, ambilHasil, setBentuk, unduhPng } from "./studio.js";
 import { createView2D } from "./view2d.js";
+import { generateLevel } from "./levels.js";
 import {
   createGame, tryMove, showHint, stepRival, rivalNextCell, efficiency,
 } from "./game.js";
@@ -10,6 +11,7 @@ import {
 const canvas = document.getElementById("board");
 const view = createView2D(canvas);
 const info = document.getElementById("info");
+const studioInfo = document.getElementById("studioInfo");
 let grid = createGrid();
 let runId = 0;          // penanda animasi yang sedang berjalan
 let pilihan = artists[0];
@@ -50,6 +52,24 @@ function hitungBiaya(path) {
   return total;
 }
 
+// ---------- screens (menu / play / watch / studio) ----------
+function showScreen(name) {
+  runId++;                 // cancel any running animation
+  endGame();               // leaving a screen ends any game
+  info.textContent = "";
+  document.querySelectorAll("[data-screen]").forEach((el) => {
+    el.hidden = !el.dataset.screen.split(" ").includes(name);
+  });
+  window.scrollTo(0, 0);
+  draw();
+}
+
+document.getElementById("goPlay").addEventListener("click", () => showScreen("play"));
+document.getElementById("goWatch").addEventListener("click", () => showScreen("watch"));
+document.getElementById("goStudio").addEventListener("click", () => showScreen("studio"));
+document.getElementById("btnMenu").addEventListener("click", () => showScreen("menu"));
+
+// ---------- visualizer ----------
 async function jalankan(cari) {
   const id = ++runId;      // animasi lama otomatis dibatalkan
   endGame();               // leaving game mode
@@ -120,27 +140,47 @@ function scheduleRival(current) {
   }, wait);
 }
 
-document.getElementById("btnPlay").addEventListener("click", () => {
+// 3 - 2 - 1 - GO! Returns false if the game was cancelled during the countdown.
+async function runCountdown(current) {
+  info.textContent = "🏁 Bersiap...";
+  for (const label of ["3", "2", "1", "GO!"]) {
+    if (game !== current) return false;
+    draw();
+    view.drawBanner(label);
+    await delay(label === "GO!" ? 500 : 800);
+  }
+  return game === current;
+}
+
+document.getElementById("btnPlay").addEventListener("click", async () => {
   runId++;                                  // stop any running animation
   endGame();
 
   const rivalAlgorithm = RIVALS[rivalSelect.value] || null;
-  game = createGame(grid, start, goal, rivalAlgorithm);
+  const current = createGame(grid, start, goal, rivalAlgorithm);
 
-  if (game.bestCost === null) {             // goal is walled in
-    endGame();
+  if (current.bestCost === null) {          // goal is walled in
     draw();
     info.textContent = "Level ini tidak mungkin diselesaikan 😢 Buka dulu jalan ke idol-nya ya.";
     return;
   }
+
+  game = current;
   document.activeElement.blur();            // so arrow keys don't hit a button or slider
+
+  if (current.rival) {                      // countdown only in race mode
+    const ready = await runCountdown(current);
+    if (!ready) return;                     // cancelled: left the screen or restarted
+  }
+
+  current.started = true;
   draw();
   showGameStatus();
-  scheduleRival(game);
+  scheduleRival(current);
 });
 
 document.getElementById("btnHint").addEventListener("click", () => {
-  if (!game || game.finished) {
+  if (!game || game.finished || !game.started) {
     info.textContent = "Hint hanya ada saat bermain 🎮 Klik Main dulu ya.";
     return;
   }
@@ -158,7 +198,7 @@ const KEY_MOVES = {
 };
 
 document.addEventListener("keydown", (e) => {
-  if (!game) return;
+  if (!game || !game.started) return;
   if (e.target.matches("input[type=text]")) return;   // don't steal typing
   const move = KEY_MOVES[e.key.toLowerCase()];
   if (!move) return;
@@ -214,10 +254,34 @@ function stopDrawing() {
 canvas.addEventListener("pointerup", stopDrawing);
 canvas.addEventListener("pointercancel", stopDrawing);
 
-// ---------- algorithm buttons ----------
-document.getElementById("btnBfs").addEventListener("click", () => jalankan(bfs));
-document.getElementById("btnDfs").addEventListener("click", () => jalankan(dfs));
-document.getElementById("btnAstar").addEventListener("click", () => jalankan(astar));
+// ---------- board setup: size, random obstacles, reset ----------
+const gridSizeSelect = document.getElementById("gridSize");
+const difficultySelect = document.getElementById("difficulty");
+
+for (const size of GRID_SIZES) {
+  const option = document.createElement("option");
+  option.value = size;
+  option.textContent = `${size} × ${size}`;
+  if (size === 20) option.selected = true;
+  gridSizeSelect.appendChild(option);
+}
+
+gridSizeSelect.addEventListener("change", () => {
+  runId++;
+  endGame();
+  setGridSize(Number(gridSizeSelect.value));
+  grid = createGrid();
+  info.textContent = "";
+  draw();
+});
+
+document.getElementById("btnRandom").addEventListener("click", () => {
+  runId++;
+  endGame();
+  grid = generateLevel(difficultySelect.value);
+  info.textContent = "";
+  draw();
+});
 
 document.getElementById("btnReset").addEventListener("click", () => {
   runId++;
@@ -226,6 +290,11 @@ document.getElementById("btnReset").addEventListener("click", () => {
   info.textContent = "";
   draw();
 });
+
+// ---------- algorithm buttons ----------
+document.getElementById("btnBfs").addEventListener("click", () => jalankan(bfs));
+document.getElementById("btnDfs").addEventListener("click", () => jalankan(dfs));
+document.getElementById("btnAstar").addEventListener("click", () => jalankan(astar));
 
 // ---------- alat gambar ----------
 const btnTembok = document.getElementById("alatTembok");
@@ -278,14 +347,14 @@ document.getElementById("btnTambah").addEventListener("click", () => {
 
 document.getElementById("btnHapus").addEventListener("click", () => {
   if (artists.length <= 1) {
-    info.textContent = "Minimal harus ada 1 artis ya 😅";
+    studioInfo.textContent = "Minimal harus ada 1 artis ya 😅";
     return;
   }
   hapusArtis(pilihan);
   pilihan = artists[0];
   simpanArtis();
   runId++;
-  info.textContent = "";
+  studioInfo.textContent = "";
   draw();
   renderMenu();
 });
@@ -296,16 +365,17 @@ const btnKotak = document.getElementById("bentukKotak");
 
 document.getElementById("btnEditStudio").addEventListener("click", () => {
   if (!pilihan.img) {
-    info.textContent = "Artis ini belum punya foto. Upload dulu ya 📷";
+    studioInfo.textContent = "Artis ini belum punya foto. Upload dulu ya 📷";
     return;
   }
+  studioInfo.textContent = "";
   studioArtis = pilihan;
   muatStudio(pilihan.img, pilihan.stikers);
 });
 
 document.getElementById("btnPakaiGoal").addEventListener("click", async () => {
   if (!studioArtis) {
-    info.textContent = "Klik 'Edit bias terpilih' dulu ya ✏️";
+    studioInfo.textContent = "Klik 'Edit bias terpilih' dulu ya ✏️";
     return;
   }
   const { img, stikers, url } = await ambilHasil();
@@ -316,7 +386,7 @@ document.getElementById("btnPakaiGoal").addEventListener("click", async () => {
   runId++;
   draw();
   renderMenu();
-  info.textContent = `✅ Dekorasi ${studioArtis.name} disimpan! Goal sudah berubah.`;
+  studioInfo.textContent = `✅ Dekorasi ${studioArtis.name} disimpan! Goal sudah berubah.`;
 });
 
 btnBulat.addEventListener("click", () => {
@@ -335,8 +405,8 @@ document.getElementById("btnUnduh").addEventListener("click", () => unduhPng(pil
 // ---------- mulai ----------
 async function mulai() {
   renderMenu();
-  draw();                  // tampilkan dulu versi bawaan
-  await muatArtis();       // lalu ambil data tersimpan
+  showScreen("menu");      // start on the main menu
+  await muatArtis();       // then load the saved artists
   pilihan = artists[0];
   renderMenu();
   draw();

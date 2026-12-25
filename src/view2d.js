@@ -24,7 +24,7 @@ export function createView2D(canvas) {
     ctx.strokeRect(c * CELL, r * CELL, CELL, CELL);
 
     if (grid[r][c] === 2) {            // crowd marker stays visible
-      ctx.font = `${CELL - 12}px serif`;
+      ctx.font = `${Math.round(CELL * 0.6)}px serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("👥", c * CELL + CELL / 2, r * CELL + CELL / 2 + 1);
@@ -49,7 +49,7 @@ export function createView2D(canvas) {
       ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, x, y, CELL, CELL);
       ctx.restore();
     } else {
-      ctx.font = `${CELL - 8}px serif`;
+      ctx.font = `${Math.round(CELL * 0.75)}px serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(artist.emoji, x + CELL / 2, y + CELL / 2 + 1);
@@ -63,10 +63,10 @@ export function createView2D(canvas) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     if (atGoal) {
-      ctx.font = `${CELL / 2}px serif`;
+      ctx.font = `${Math.round(CELL / 2)}px serif`;
       ctx.fillText(emoji, c * CELL + CELL * corner, r * CELL + CELL * corner);
     } else {
-      ctx.font = `${CELL - 6}px serif`;
+      ctx.font = `${Math.round(CELL * 0.8)}px serif`;
       ctx.fillText(emoji, c * CELL + CELL / 2, r * CELL + CELL / 2 + 1);
     }
   }
@@ -112,6 +112,20 @@ export function createView2D(canvas) {
     }
   }
 
+  // Big text over the whole board (used for the 3-2-1-GO! countdown).
+  function drawBanner(text) {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = "bold 120px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = "#be185d";
+    ctx.strokeText(text, canvas.width / 2, canvas.height / 2);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  }
+
   // Turn a mouse/touch event into { row, col }, or null if outside the grid.
   function getCellFromEvent(e) {
     const rect = canvas.getBoundingClientRect();
@@ -122,5 +136,5 @@ export function createView2D(canvas) {
   }
 
   // markCell = paint one cell a color (used by the search animation)
-  return { render, markCell: drawCell, getCellFromEvent };
+  return { render, markCell: drawCell, getCellFromEvent, drawBanner };
 }

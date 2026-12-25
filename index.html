@@ -2,24 +2,44 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fanmeet Maze</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Fanmeet Maze</h1>
-  <div>
-    <button id="btnBfs">Cari Jalan (BFS)</button>
-    <button id="btnDfs">Cari Jalan (DFS)</button>
-    <button id="btnReset">Reset</button>
-    <button id="btnAstar">Cari Jalan (A*)</button>
-    Kecepatan: <input type="range" id="speedSlider" min="1" max="100" value="90">
-  </div>
-  <div id="artistBar"></div>
-  <div>
-    <input type="text" id="namaArtis" placeholder="Nama artis">
-    <input type="file" id="fotoArtis" accept="image/*">
-    <button id="btnTambah">+ Tambah artis</button>
-    <button id="btnHapus">🗑️ Hapus bias terpilih</button>
+
+  <!-- ===== MAIN MENU ===== -->
+  <main id="menuScreen" data-screen="menu">
+    <h1 class="logo">🎀 Fanmeet Maze</h1>
+    <p class="tagline">Temukan jalan menuju bias-mu!</p>
+
+    <div class="menu-buttons">
+      <button id="goPlay" class="menu-btn">🎮 Main</button>
+      <button id="goWatch" class="menu-btn">👀 Lihat Proses Algoritma</button>
+      <button id="goStudio" class="menu-btn">🎨 Studio Dekorasi</button>
+    </div>
+
+    <details class="how-to">
+      <summary>📖 Cara main</summary>
+      <ul>
+        <li>Pilih bias-mu di bagian atas, itu tujuanmu.</li>
+        <li>Gerak pakai <b>panah</b> atau <b>WASD</b>.</li>
+        <li>Kerumunan 👥 memperlambat dan menguras biaya 5x.</li>
+        <li>Pilih rival untuk balapan, atau main santai tanpa rival.</li>
+        <li>💡 Hint membantu, tapi mengurangi efisiensi 10% tiap pakai.</li>
+        <li>Mau lihat cara algoritma mencari jalan? Pilih <b>Lihat Proses</b>.</li>
+      </ul>
+    </details>
+  </main>
+
+  <!-- ===== TOP BAR (all screens except menu) ===== -->
+  <header id="topBar" data-screen="play watch studio">
+    <button id="btnMenu">🏠 Menu</button>
+    <div id="artistBar"></div>
+  </header>
+
+  <!-- ===== PLAY CONTROLS ===== -->
+  <section class="toolbar" data-screen="play">
     <select id="rivalSelect">
       <option value="none">Tanpa rival (santai)</option>
       <option value="astar">Rival: A* (jago)</option>
@@ -28,30 +48,70 @@
     </select>
     <button id="btnPlay">🎮 Main</button>
     <button id="btnHint">💡 Hint</button>
-  </div>
-  <div>
-    Alat gambar:
-    <button id="alatTembok" class="aktif">█ Tembok</button>
-    <button id="alatKerumunan">👥 Kerumunan</button>
-  </div>
-  <canvas id="board" width="600" height="600"></canvas>
-  <p id="info"></p>
-  <h2>🎨 Studio Dekorasi</h2>
-  <div>
-    <button id="btnEditStudio">✏️ Edit bias terpilih</button>
-    <button id="bentukBulat" class="aktif">⚪ Bulat</button>
-    <button id="bentukKotak">▢ Kotak</button>
-    <button id="btnPakaiGoal">💾 Simpan & pakai sebagai goal</button>
-    <button id="btnUnduh">⬇️ Unduh PNG</button>
-  </div>
-  <div id="paletStiker"></div>
-  <div>
-    Ukuran stiker: <input type="range" id="ukuranStiker" min="20" max="250" value="70">
-    Putar stiker: <input type="range" id="putarStiker" min="-180" max="180" value="0">
-    <button id="btnHapusStiker">🗑️ Hapus stiker</button>
-  </div>
-<canvas id="studio" width="400" height="400"></canvas>
+  </section>
+
+  <!-- ===== WATCH-THE-PROCESS CONTROLS ===== -->
+  <section class="toolbar" data-screen="watch">
+    <button id="btnBfs">Cari Jalan (BFS)</button>
+    <button id="btnDfs">Cari Jalan (DFS)</button>
+    <button id="btnAstar">Cari Jalan (A*)</button>
+    Kecepatan: <input type="range" id="speedSlider" min="1" max="100" value="90">
+  </section>
+
+  <!-- ===== BOARD (play + watch) ===== -->
+  <section id="boardArea" data-screen="play watch">
+    <div class="toolbar">
+      Ukuran: <select id="gridSize"></select>
+      Tingkat: 
+      <select id="difficulty">
+        <option value="easy">Mudah</option>
+        <option value="medium" selected>Sedang</option>
+        <option value="hard">Sulit</option>
+      </select>
+      <button id="btnRandom">🎲 Acak rintangan</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div class="toolbar">
+      Alat gambar:
+      <button id="alatTembok" class="aktif">█ Tembok</button>
+      <button id="alatKerumunan">👥 Kerumunan</button>
+    </div>
+
+    <canvas id="board" width="600" height="600"></canvas>
+    <p id="info"></p>
+  </section>
+
+  <!-- ===== STUDIO ===== -->
+  <section id="studioScreen" data-screen="studio">
+    <h2>🎨 Studio Dekorasi</h2>
+
+    <div class="toolbar">
+      <input type="text" id="namaArtis" placeholder="Nama artis">
+      <input type="file" id="fotoArtis" accept="image/*">
+      <button id="btnTambah">+ Tambah artis</button>
+      <button id="btnHapus">🗑️ Hapus bias terpilih</button>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnEditStudio">✏️ Edit bias terpilih</button>
+      <button id="bentukBulat" class="aktif">⚪ Bulat</button>
+      <button id="bentukKotak">▢ Kotak</button>
+      <button id="btnPakaiGoal">💾 Simpan & pakai sebagai goal</button>
+      <button id="btnUnduh">⬇️ Unduh PNG</button>
+    </div>
+
+    <div id="paletStiker"></div>
+
+    <div class="toolbar">
+      Ukuran stiker: <input type="range" id="ukuranStiker" min="20" max="250" value="70">
+      Putar stiker: <input type="range" id="putarStiker" min="-180" max="180" value="0">
+      <button id="btnHapusStiker">🗑️ Hapus stiker</button>
+    </div>
+
+    <canvas id="studio" width="400" height="400"></canvas>
+    <p id="studioInfo"></p>
+  </section>
+
   <script type="module" src="src/main.js"></script>
-</body>
 </body>
 </html>

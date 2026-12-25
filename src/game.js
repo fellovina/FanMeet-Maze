@@ -23,6 +23,7 @@ export function createGame(grid, start, goal, rivalAlgorithm = null) {
     bestPath: best.path,
     bestCost: best.path.length > 0 ? pathCost(grid, best.path) : null,
     finished: false,
+    started: false,          //  false during the countdown
     winner: null,            // "player" | "rival" | null
     rival: null,
     rivalTimer: null,
@@ -44,28 +45,28 @@ export function createGame(grid, start, goal, rivalAlgorithm = null) {
 
 // Try to move by (dr, dc). Returns true if the player actually moved.
 export function tryMove(game, grid, goal, dr, dc) {
-  if (game.finished) return false;
+    if (game.finished || !game.started) return false;
 
-  const r = game.pos[0] + dr;
-  const c = game.pos[1] + dc;
-  if (r < 0 || r >= grid.length || c < 0 || c >= grid[0].length) return false; // outside
-  if (grid[r][c] === 1) return false;                                          // wall
+    const r = game.pos[0] + dr;
+    const c = game.pos[1] + dc;
+    if (r < 0 || r >= grid.length || c < 0 || c >= grid[0].length) return false; // outside
+    if (grid[r][c] === 1) return false;                                          // wall
 
-  game.pos = [r, c];
-  game.trail.push([r, c]);
-  game.steps += 1;
-  game.cost += biaya(grid[r][c]);
-  game.hintPath = null;
-  if (r === goal[0] && c === goal[1]) {
-    game.finished = true;
-    game.winner = "player";
-  }
+    game.pos = [r, c];
+    game.trail.push([r, c]);
+    game.steps += 1;
+    game.cost += biaya(grid[r][c]);
+    game.hintPath = null;
+    if (r === goal[0] && c === goal[1]) {
+        game.finished = true;
+        game.winner = "player";
+    }
   return true;
 }
 
 // Show the best route from the player's current cell (costs 10% efficiency each).
 export function showHint(game, grid, goal) {
-  if (game.finished) return;
+  if (game.finished || !game.started) return;
   const result = astar(grid, game.pos, goal);
   game.hintPath = result.path.slice(1, -1);   // only the cells in between
   game.hints += 1;

@@ -15,3 +15,48 @@ button.aktif { background: #e91e63; color: white; border: none; border-radius: 4
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   touch-action: none;
 }
+
+/* a hidden element must really disappear */
+[hidden] { display: none !important; }
+
+.toolbar { margin: 8px 0; }
+select, input[type="text"] {
+  padding: 6px 8px;
+  border: 1px solid #f9a8d4;
+  border-radius: 8px;
+  background: white;
+}
+
+/* ---------- main menu ---------- */
+#menuScreen { max-width: 420px; margin: 40px auto; }
+.logo { font-size: 2.4rem; margin-bottom: 4px; }
+.tagline { color: #9d174d; margin-top: 0; }
+.menu-buttons { display: flex; flex-direction: column; gap: 12px; margin: 28px 0; }
+.menu-btn {
+  padding: 16px;
+  font-size: 1.15rem;
+  border: none;
+  border-radius: 14px;
+  color: white;
+  background: linear-gradient(135deg, #f472b6, #c084fc);
+  box-shadow: 0 6px 16px rgba(190, 24, 93, 0.25);
+  transition: transform 0.12s;
+}
+.menu-btn:hover { transform: translateY(-2px) scale(1.02); }
+.how-to {
+  text-align: left;
+  background: white;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- top bar ---------- */
+#topBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
