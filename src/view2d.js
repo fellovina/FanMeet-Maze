@@ -6,11 +6,14 @@ const COLOR = {
   crowd: "#ffe0b2",
   start: "#4caf50",
   goalBackground: "#fce4ec",
+  trail: "#f8bbd0",
+  rivalTrail: "#bbdefb",
+  hint: "#fbc02d",
   gridLine: "#ccc",
 };
 
 // Everything that draws the grid on the 2D canvas lives here.
-// It only READS data (grid, artist); it never changes it.
+// It only READS data (grid, artist, game); it never changes it.
 export function createView2D(canvas) {
   const ctx = canvas.getContext("2d");
 
@@ -53,8 +56,40 @@ export function createView2D(canvas) {
     }
   }
 
-  // Draw the whole board from scratch.
-  function render(grid, artist) {
+  // A character emoji on a cell. On the goal cell it shrinks into a corner
+  // so the idol stays visible (corner = 0.75 bottom-right, 0.25 top-left).
+  function drawToken(emoji, [r, c], corner) {
+    const atGoal = r === goal[0] && c === goal[1];
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (atGoal) {
+      ctx.font = `${CELL / 2}px serif`;
+      ctx.fillText(emoji, c * CELL + CELL * corner, r * CELL + CELL * corner);
+    } else {
+      ctx.font = `${CELL - 6}px serif`;
+      ctx.fillText(emoji, c * CELL + CELL / 2, r * CELL + CELL / 2 + 1);
+    }
+  }
+
+  function drawHintDot(r, c) {
+    ctx.fillStyle = COLOR.hint;
+    ctx.beginPath();
+    ctx.arc(c * CELL + CELL / 2, r * CELL + CELL / 2, CELL / 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function isStartOrGoal(r, c) {
+    return (r === start[0] && c === start[1]) || (r === goal[0] && c === goal[1]);
+  }
+
+  function drawTrail(grid, trail, color) {
+    for (const [r, c] of trail) {
+      if (!isStartOrGoal(r, c)) drawCell(grid, r, c, color);
+    }
+  }
+
+  // Draw the whole board from scratch. `game` is optional (null = visualizer mode).
+  function render(grid, artist, game = null) {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const color =
@@ -64,6 +99,17 @@ export function createView2D(canvas) {
     }
     drawCell(grid, start[0], start[1], COLOR.start);
     drawGoal(grid, artist);
+
+    if (game) {
+      if (game.rival) drawTrail(grid, game.rival.trail, COLOR.rivalTrail);
+      drawTrail(grid, game.trail, COLOR.trail);
+      if (game.hintPath) {
+        for (const [r, c] of game.hintPath) drawHintDot(r, c);
+      }
+      if (game.rival) drawToken("🤖", game.rival.pos, 0.25);
+      const emoji = game.finished && game.winner === "player" ? "🎉" : "🧍";
+      drawToken(emoji, game.pos, 0.75);
+    }
   }
 
   // Turn a mouse/touch event into { row, col }, or null if outside the grid.

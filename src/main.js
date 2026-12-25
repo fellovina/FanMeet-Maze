@@ -3,6 +3,9 @@ import { bfs, dfs, astar } from "./algorithms.js";
 import { artists, tambahArtis, hapusArtis, muatArtis, simpanArtis } from "./artists.js";
 import { muatStudio, ambilHasil, setBentuk, unduhPng } from "./studio.js";
 import { createView2D } from "./view2d.js";
+import {
+  createGame, tryMove, showHint, stepRival, rivalNextCell, efficiency,
+} from "./game.js";
 
 const canvas = document.getElementById("board");
 const view = createView2D(canvas);
@@ -12,10 +15,18 @@ let runId = 0;          // penanda animasi yang sedang berjalan
 let pilihan = artists[0];
 let alat = 1;           // 1 = tembok, 2 = kerumunan
 let studioArtis = null; // artis yang sedang dibuka di studio
+let game = null;        // null = visualizer mode, object = game in progress
+
+// Race tuning: time to cross one cell = cell cost x these numbers.
+// Lower PLAYER value = you are faster. Higher RIVAL value = the rival is slower.
+const PLAYER_MS_PER_COST = 100;
+const RIVAL_MS_PER_COST = 220;
+const RIVALS = { astar, bfs, dfs };
 
 const delay = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
 
 const speedSlider = document.getElementById("speedSlider");
+const rivalSelect = document.getElementById("rivalSelect");
 
 // slider right = faster: value 100 -> 5 ms, value 1 -> 104 ms per step
 function stepDelay() {
@@ -24,7 +35,7 @@ function stepDelay() {
 
 // thin wrapper so the rest of this file stays the same
 function draw() {
-  view.render(grid, pilihan);
+  view.render(grid, pilihan, game);
 }
 
 function adalahStartAtauGoal(r, c) {
@@ -41,6 +52,7 @@ function hitungBiaya(path) {
 
 async function jalankan(cari) {
   const id = ++runId;      // animasi lama otomatis dibatalkan
+  endGame();               // leaving game mode
   draw();                  // bersihkan warna dari pencarian sebelumnya
   info.textContent = "";
 
@@ -67,6 +79,104 @@ async function jalankan(cari) {
   info.textContent = `🎉 Sampai ke ${pilihan.name}! | Dikunjungi: ${visitedOrder.length} | Langkah: ${path.length - 1} | Biaya: ${hitungBiaya(path)}`;
 }
 
+// ---------- game mode ----------
+function endGame() {
+  if (game && game.rivalTimer) clearTimeout(game.rivalTimer);
+  game = null;
+}
+
+function showGameStatus() {
+  if (!game) return;
+
+  if (game.finished) {
+    if (game.rival && game.winner === "rival") {
+      info.textContent =
+        `😭 Rival sampai duluan! Biaya rival: ${game.rival.totalCost} | Jalur terbaik: ${game.bestCost}. Coba lagi!`;
+    } else if (game.rival) {
+      info.textContent =
+        `🏆 Kamu menang lawan rival! Biayamu: ${game.cost} | Terbaik (A*): ${game.bestCost} | Hint: ${game.hints} | Efisiensi: ${efficiency(game)}%`;
+    } else {
+      info.textContent =
+        `🎉 Sampai ke ${pilihan.name}! Biayamu: ${game.cost} | Terbaik (A*): ${game.bestCost} | Hint: ${game.hints} | Efisiensi: ${efficiency(game)}%`;
+    }
+  } else {
+    const label = game.rival ? "🏁 Balapan!" : "🎮 Pakai panah / WASD!";
+    info.textContent = `${label} Langkah: ${game.steps} | Biaya: ${game.cost} | Hint: ${game.hints}`;
+  }
+}
+
+// The rival walks by itself: each cell takes (cell cost x RIVAL_MS_PER_COST) ms.
+function scheduleRival(current) {
+  const next = rivalNextCell(current);
+  if (!next || current.finished) return;
+
+  const wait = biaya(grid[next[0]][next[1]]) * RIVAL_MS_PER_COST;
+  current.rivalTimer = setTimeout(() => {
+    if (game !== current || current.finished) return;   // game was reset or already over
+    stepRival(current, goal);
+    draw();
+    showGameStatus();
+    scheduleRival(current);
+  }, wait);
+}
+
+document.getElementById("btnPlay").addEventListener("click", () => {
+  runId++;                                  // stop any running animation
+  endGame();
+
+  const rivalAlgorithm = RIVALS[rivalSelect.value] || null;
+  game = createGame(grid, start, goal, rivalAlgorithm);
+
+  if (game.bestCost === null) {             // goal is walled in
+    endGame();
+    draw();
+    info.textContent = "Level ini tidak mungkin diselesaikan 😢 Buka dulu jalan ke idol-nya ya.";
+    return;
+  }
+  document.activeElement.blur();            // so arrow keys don't hit a button or slider
+  draw();
+  showGameStatus();
+  scheduleRival(game);
+});
+
+document.getElementById("btnHint").addEventListener("click", () => {
+  if (!game || game.finished) {
+    info.textContent = "Hint hanya ada saat bermain 🎮 Klik Main dulu ya.";
+    return;
+  }
+  showHint(game, grid, goal);
+  document.activeElement.blur();
+  draw();
+  showGameStatus();
+});
+
+const KEY_MOVES = {
+  arrowup: [-1, 0], w: [-1, 0],
+  arrowdown: [1, 0], s: [1, 0],
+  arrowleft: [0, -1], a: [0, -1],
+  arrowright: [0, 1], d: [0, 1],
+};
+
+document.addEventListener("keydown", (e) => {
+  if (!game) return;
+  if (e.target.matches("input[type=text]")) return;   // don't steal typing
+  const move = KEY_MOVES[e.key.toLowerCase()];
+  if (!move) return;
+
+  e.preventDefault();                                  // arrow keys must not scroll the page
+  if (game.rival && performance.now() < game.lockedUntil) return;   // still crossing a cell
+
+  if (tryMove(game, grid, goal, move[0], move[1])) {
+    if (game.rival) {
+      const [r, c] = game.pos;
+      game.lockedUntil = performance.now() + biaya(grid[r][c]) * PLAYER_MS_PER_COST;
+    }
+    if (game.finished && game.rivalTimer) clearTimeout(game.rivalTimer);
+    draw();
+    showGameStatus();
+  }
+});
+
 // ---------- painting on the grid (click or drag) ----------
 let isDrawing = false;
 let paintValue = 1; // value written while dragging: 0 = erase, otherwise the tool
@@ -81,6 +191,7 @@ function paintCell({ row, col }) {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (game) return;                               // no painting while playing
   const cell = view.getCellFromEvent(e);
   if (!cell || adalahStartAtauGoal(cell.row, cell.col)) return;
 
@@ -110,6 +221,7 @@ document.getElementById("btnAstar").addEventListener("click", () => jalankan(ast
 
 document.getElementById("btnReset").addEventListener("click", () => {
   runId++;
+  endGame();
   grid = createGrid();
   info.textContent = "";
   draw();
