@@ -1,11 +1,242 @@
-body { font-family: sans-serif; margin: 16px; }
-button { margin: 2px; padding: 6px 10px; cursor: pointer; }
-button.aktif { background: #e91e63; color: white; border: none; border-radius: 4px; }
-#info { font-weight: bold; }
-#board { touch-action: none; }
+/* ================= Fanmeet Maze: final look ================= */
+:root {
+  --pink: #f472b6;
+  --pink-dark: #be185d;
+  --purple: #c084fc;
+  --ink: #4a1d3d;
+  --card: rgba(255, 255, 255, 0.78);
+  --shadow: 0 6px 20px rgba(190, 24, 93, 0.14);
+}
 
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Poppins", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  text-align: center;
+  background:
+    radial-gradient(circle at 12% 8%, #fbcfe8 0, transparent 38%),
+    radial-gradient(circle at 88% 18%, #e9d5ff 0, transparent 42%),
+    radial-gradient(circle at 50% 100%, #fbcfe8 0, transparent 45%),
+    linear-gradient(160deg, #fff1f8, #f5e8ff);
+  background-attachment: fixed;
+}
+
+/* a hidden element must really disappear */
+[hidden] { display: none !important; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 16px 56px;
+}
+
+/* ---------- floating background decorations ---------- */
+.bg-deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-deco span {
+  position: absolute;
+  font-size: 30px;
+  opacity: 0.45;
+  animation: float 9s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-24px) rotate(8deg); }
+}
+
+/* ---------- language switch ---------- */
+#langSwitch {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+#langSwitch button { margin: 0; padding: 4px 12px; font-size: 0.8rem; border: none; background: transparent; }
+#langSwitch button.aktif { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; }
+
+/* ---------- buttons ---------- */
+button {
+  font-family: inherit;
+  margin: 3px;
+  padding: 8px 16px;
+  border: 2px solid #f9a8d4;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--pink-dark);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
+}
+button:hover { transform: translateY(-1px); background: #fff0f7; box-shadow: 0 4px 12px rgba(190, 24, 93, 0.2); }
+button:active { transform: translateY(0); }
+
+button.aktif,
+button.primary {
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  color: #fff;
+  border-color: transparent;
+}
+button.aktif:hover, button.primary:hover { background: linear-gradient(135deg, #ec4899, #a855f7); }
+button.primary { box-shadow: 0 4px 14px rgba(190, 24, 93, 0.3); }
+
+/* ---------- inputs ---------- */
+select, input[type="text"] {
+  font-family: inherit;
+  padding: 7px 12px;
+  border: 2px solid #f9a8d4;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+}
+input[type="range"] { accent-color: var(--pink-dark); vertical-align: middle; }
+input[type="file"] { font-family: inherit; max-width: 210px; }
+label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+
+/* ---------- panels ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 12px auto;
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+
+h2 { margin: 8px 0 12px; color: var(--pink-dark); }
+
+/* ---------- main menu ---------- */
+#menuScreen { max-width: 440px; margin: 56px auto 0; }
+.logo {
+  font-size: 2.7rem;
+  margin: 0 0 4px;
+  background: linear-gradient(135deg, #ec4899, #a855f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.tagline { color: #9d174d; margin: 0 0 8px; font-weight: 600; }
+.menu-buttons { display: flex; flex-direction: column; gap: 12px; margin: 28px 0; }
+.menu-btn {
+  margin: 0;
+  padding: 16px;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #f472b6, #c084fc);
+  box-shadow: 0 8px 20px rgba(190, 24, 93, 0.28);
+}
+.menu-btn:hover { transform: translateY(-3px) scale(1.02); background: linear-gradient(135deg, #ec4899, #a855f7); }
+.how-to {
+  text-align: left;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+  padding: 12px 18px;
+  box-shadow: var(--shadow);
+}
+.how-to summary { cursor: pointer; font-weight: 600; color: var(--pink-dark); }
+.how-to li { margin: 6px 0; font-size: 0.92rem; }
+
+/* ---------- top bar + idol picker ---------- */
+#topBar { display: flex; justify-content: center; margin-bottom: 4px; }
+#artistBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+/* ---------- board ---------- */
+#boardStage {
+  position: relative;
+  width: 600px;
+  max-width: 100%;
+  height: 600px;
+  margin: 14px auto;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(190, 24, 93, 0.28);
+  border: 4px solid #fff;
+  overflow: hidden;
+}
+#boardStage > canvas { display: block; }
+#board { touch-action: none; }
+#board3d { position: relative; width: 600px; height: 600px; }
+#board3d canvas { display: block; }
+
+#info {
+  display: inline-block;
+  min-height: 1.6em;
+  margin: 6px 0 0;
+  padding: 6px 16px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--pink-dark);
+  border-radius: 999px;
+  background: var(--card);
+}
+#info:empty { display: none; }
+
+.banner3d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 120px;
+  font-weight: bold;
+  color: #fff;
+  -webkit-text-stroke: 8px #be185d;
+  paint-order: stroke fill;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* win card over the board */
+#winOverlay {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: 80%;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px rgba(190, 24, 93, 0.3);
+}
+#winOverlay h2 { margin: 0 0 4px; font-size: 1.8rem; }
+#winOverlay p { margin: 0 0 8px; font-weight: 600; }
+#winOverlay .menu-btn { padding: 10px 24px; font-size: 1rem; }
+
+/* ---------- studio ---------- */
+#studioScreen { max-width: 640px; margin: 0 auto; }
+#paletStiker { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin: 8px 0; }
+#paletStiker button { font-size: 1.3rem; padding: 4px 10px; }
 #studio {
-  background-color: white;
+  display: block;
+  margin: 12px auto;
+  max-width: 100%;
+  border-radius: 20px;
+  border: 4px solid #fff;
+  box-shadow: 0 10px 30px rgba(190, 24, 93, 0.25);
+  background-color: #fff;
   background-image:
     linear-gradient(45deg, #ddd 25%, transparent 25%),
     linear-gradient(-45deg, #ddd 25%, transparent 25%),
@@ -15,48 +246,45 @@ button.aktif { background: #e91e63; color: white; border: none; border-radius: 4
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   touch-action: none;
 }
+#studioInfo { font-weight: 600; color: var(--pink-dark); }
 
-/* a hidden element must really disappear */
-[hidden] { display: none !important; }
-
-.toolbar { margin: 8px 0; }
-select, input[type="text"] {
-  padding: 6px 8px;
-  border: 1px solid #f9a8d4;
-  border-radius: 8px;
-  background: white;
+/* ---------- avatar creator ---------- */
+#avatarPreview, #idolPreview {
+  width: 320px;
+  height: 320px;
+  margin: 0 auto 12px;
+  border-radius: 24px;
+  border: 4px solid #fff;
+  background: linear-gradient(#fce7f3, #f3e8ff);
+  box-shadow: 0 10px 30px rgba(190, 24, 93, 0.25);
+  overflow: hidden;
 }
-
-/* ---------- main menu ---------- */
-#menuScreen { max-width: 420px; margin: 40px auto; }
-.logo { font-size: 2.4rem; margin-bottom: 4px; }
-.tagline { color: #9d174d; margin-top: 0; }
-.menu-buttons { display: flex; flex-direction: column; gap: 12px; margin: 28px 0; }
-.menu-btn {
-  padding: 16px;
-  font-size: 1.15rem;
-  border: none;
-  border-radius: 14px;
-  color: white;
-  background: linear-gradient(135deg, #f472b6, #c084fc);
-  box-shadow: 0 6px 16px rgba(190, 24, 93, 0.25);
-  transition: transform 0.12s;
+#avatarPreview canvas, #idolPreview canvas { display: block; }
+#avatarOptions, #idolOptions {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 8px 18px;
+  text-align: center;
+  border-radius: 20px;
+  background: var(--card);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
 }
-.menu-btn:hover { transform: translateY(-2px) scale(1.02); }
-.how-to {
-  text-align: left;
-  background: white;
-  border-radius: 12px;
-  padding: 10px 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+.opt-group { margin: 12px 0; }
+.opt-group h3 { margin: 4px 0; font-size: 0.9rem; color: #9d174d; }
+.opt-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.swatch {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #d4a5c0;
 }
+.swatch:hover { background-clip: padding-box; }
+.swatch.selected { box-shadow: 0 0 0 3px var(--pink-dark); }
 
-/* ---------- top bar ---------- */
-#topBar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 8px;
+@media (max-width: 640px) {
+  .logo { font-size: 2.1rem; }
+  #boardStage, #board3d { width: 100%; }
 }

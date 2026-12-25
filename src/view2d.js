@@ -1,6 +1,8 @@
 import { ROWS, COLS, CELL, start, goal } from "./grid.js";
+import { avatar, drawAvatar2D } from "./avatar.js";
 
 const COLOR = {
+  background: "#fdf2f8",
   empty: "#fff",
   wall: "#333",
   crowd: "#ffe0b2",
@@ -16,6 +18,14 @@ const COLOR = {
 // It only READS data (grid, artist, game); it never changes it.
 export function createView2D(canvas) {
   const ctx = canvas.getContext("2d");
+
+  // camera shot: 0 = whole board, 1 = zoomed in on the idol's cell
+  let focusT = 0;
+  let focusMode = "face";
+  function setFocus(t, mode = "face") {
+    focusT = t;
+    focusMode = mode;
+  }
 
   function drawCell(grid, r, c, color) {
     ctx.fillStyle = color;
@@ -71,6 +81,15 @@ export function createView2D(canvas) {
     }
   }
 
+  // The player's avatar on a cell (shrinks into a corner on the goal cell).
+  // `lift` raises it, used for the victory hops.
+  function drawPlayer([r, c], lift = 0) {
+    const atGoal = r === goal[0] && c === goal[1];
+    const cx = atGoal ? c * CELL + CELL * 0.75 : c * CELL + CELL / 2;
+    const cy = (atGoal ? r * CELL + CELL * 0.75 : r * CELL + CELL / 2) - lift;
+    drawAvatar2D(ctx, avatar, cx, cy, atGoal ? CELL / 2 : CELL * 0.85);
+  }
+
   function drawHintDot(r, c) {
     ctx.fillStyle = COLOR.hint;
     ctx.beginPath();
@@ -90,6 +109,23 @@ export function createView2D(canvas) {
 
   // Draw the whole board from scratch. `game` is optional (null = visualizer mode).
   function render(grid, artist, game = null) {
+    // background + camera (zoom towards the idol's cell)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = COLOR.background;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    let scale = 1;
+    if (focusT > 0) {
+      const party = focusMode === "party";
+      scale = 1 + focusT * ((party ? 3 : 5) - 1);
+      const fx = goal[1] * CELL + CELL / 2;
+      const fy = goal[0] * CELL + CELL / 2;
+      const tx = focusT * (canvas.width / 2 - fx * scale);
+      const ty = focusT * (canvas.height * (party ? 0.4 : 0.5) - fy * scale);
+      ctx.setTransform(scale, 0, 0, scale, tx, ty);
+    }
+    ctx.lineWidth = 1 / scale;           // keep grid lines thin when zoomed
+
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const color =
@@ -107,13 +143,22 @@ export function createView2D(canvas) {
         for (const [r, c] of game.hintPath) drawHintDot(r, c);
       }
       if (game.rival) drawToken("🤖", game.rival.pos, 0.25);
-      const emoji = game.finished && game.winner === "player" ? "🎉" : "🧍";
-      drawToken(emoji, game.pos, 0.75);
+
+      const won = game.finished && game.winner === "player";
+      const lift = won ? Math.abs(Math.sin(performance.now() / 150)) * CELL * 0.45 : 0;
+      drawPlayer(game.pos, lift);                       // the winner hops!
+      if (won) drawToken("🎉", game.pos, 0.25);
+    } else {
+      drawPlayer(start);                                // your avatar waits at the start
     }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // Big text over the whole board (used for the 3-2-1-GO! countdown).
   function drawBanner(text) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.font = "bold 120px sans-serif";
@@ -124,6 +169,7 @@ export function createView2D(canvas) {
     ctx.strokeText(text, canvas.width / 2, canvas.height / 2);
     ctx.fillStyle = "#fff";
     ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+    ctx.restore();
   }
 
   // Turn a mouse/touch event into { row, col }, or null if outside the grid.
@@ -136,5 +182,5 @@ export function createView2D(canvas) {
   }
 
   // markCell = paint one cell a color (used by the search animation)
-  return { render, markCell: drawCell, getCellFromEvent, drawBanner };
+  return { render, markCell: drawCell, getCellFromEvent, drawBanner, setFocus };
 }

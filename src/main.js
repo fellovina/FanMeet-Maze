@@ -3,13 +3,31 @@ import { bfs, dfs, astar } from "./algorithms.js";
 import { artists, tambahArtis, hapusArtis, muatArtis, simpanArtis } from "./artists.js";
 import { muatStudio, ambilHasil, setBentuk, unduhPng } from "./studio.js";
 import { createView2D } from "./view2d.js";
+import { createView3D } from "./view3d.js";
+import { avatar, loadAvatar } from "./avatar.js";
+import { initAvatarCreator } from "./avatarCreator.js";
+import { initIdolEditor } from "./idolEditor.js";
 import { generateLevel } from "./levels.js";
+import { t, setLang, applyTexts, onLangChange } from "./i18n.js";
+
 import {
   createGame, tryMove, showHint, stepRival, rivalNextCell, efficiency,
 } from "./game.js";
 
 const canvas = document.getElementById("board");
-const view = createView2D(canvas);
+const view2d = createView2D(canvas);
+const view3d = createView3D(document.getElementById("board3d"));
+let is3D = false;
+let view = view2d;      // "view" always points to the view that is on screen
+
+// the player's saved look, shared by the 2D view, the 3D view and the creator
+loadAvatar();
+view3d.setAvatar(avatar);
+initAvatarCreator(() => {
+  view3d.setAvatar(avatar);
+  draw();
+});
+
 const info = document.getElementById("info");
 const studioInfo = document.getElementById("studioInfo");
 let grid = createGrid();
@@ -18,6 +36,11 @@ let pilihan = artists[0];
 let alat = 1;           // 1 = tembok, 2 = kerumunan
 let studioArtis = null; // artis yang sedang dibuka di studio
 let game = null;        // null = visualizer mode, object = game in progress
+let idolEditor = null;   // the Idol Look screen (created further down)
+let focusId = 0;        // bumps whenever a camera shot must be cancelled
+const winOverlay = document.getElementById("winOverlay");
+const winTitle = document.getElementById("winTitle");
+const winStats = document.getElementById("winStats");
 
 // Race tuning: time to cross one cell = cell cost x these numbers.
 // Lower PLAYER value = you are faster. Higher RIVAL value = the rival is slower.
@@ -52,7 +75,7 @@ function hitungBiaya(path) {
   return total;
 }
 
-// ---------- screens (menu / play / watch / studio) ----------
+// ---------- screens (menu / play / watch / studio / avatar) ----------
 function showScreen(name) {
   runId++;                 // cancel any running animation
   endGame();               // leaving a screen ends any game
@@ -61,12 +84,15 @@ function showScreen(name) {
     el.hidden = !el.dataset.screen.split(" ").includes(name);
   });
   window.scrollTo(0, 0);
+  if (name === "idol" && idolEditor) idolEditor.refresh();
   draw();
 }
 
 document.getElementById("goPlay").addEventListener("click", () => showScreen("play"));
 document.getElementById("goWatch").addEventListener("click", () => showScreen("watch"));
 document.getElementById("goStudio").addEventListener("click", () => showScreen("studio"));
+document.getElementById("goAvatar").addEventListener("click", () => showScreen("avatar"));
+document.getElementById("goIdol").addEventListener("click", () => showScreen("idol"));
 document.getElementById("btnMenu").addEventListener("click", () => showScreen("menu"));
 
 // ---------- visualizer ----------
@@ -78,31 +104,91 @@ async function jalankan(cari) {
 
   const { visitedOrder, path } = cari(grid, start, goal);
 
-  // Tahap 1: riak biru
+  // Stage 1: blue ripple
   for (const [r, c] of visitedOrder) {
-    if (id !== runId) return; // dibatalkan (klik/reset)
+    if (id !== runId) return; // cancelled (click / reset)
     if (!adalahStartAtauGoal(r, c)) view.markCell(grid, r, c, "#90caf9");
     await delay(stepDelay());
   }
 
   if (path.length === 0) {
-    info.textContent = "Tidak ada jalur! 😢";
+    info.textContent = t("info.noPath");
     return;
   }
 
-  // Tahap 2: jalur kuning
+  // Stage 2: yellow path
   for (const [r, c] of path) {
     if (id !== runId) return;
     if (!adalahStartAtauGoal(r, c)) view.markCell(grid, r, c, "#ffeb3b");
     await delay(stepDelay() * 2);   // path animation is a bit slower for effect
   }
-  info.textContent = `🎉 Sampai ke ${pilihan.name}! | Dikunjungi: ${visitedOrder.length} | Langkah: ${path.length - 1} | Biaya: ${hitungBiaya(path)}`;
+  info.textContent = t("info.arrived", {
+    name: pilihan.name,
+    visited: visitedOrder.length,
+    steps: path.length - 1,
+    cost: hitungBiaya(path),
+  });
 }
 
 // ---------- game mode ----------
 function endGame() {
   if (game && game.rivalTimer) clearTimeout(game.rivalTimer);
   game = null;
+  focusId++;                       // cancel any camera shot in progress
+  view2d.setFocus(0);
+  view3d.setFocus(0);
+  winOverlay.hidden = true;
+}
+
+// ---------- camera shots (zoom to the idol and back) ----------
+function easeInOut(k) {
+  return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+}
+
+// Move the focus from `from` to `to` (0 = whole board, 1 = close to the idol).
+function animateFocus(from, to, ms, mode) {
+  const shot = focusId;
+  return new Promise((done) => {
+    const startedAt = performance.now();
+    function frame(now) {
+      if (shot !== focusId) return done(false);          // cancelled
+      const k = Math.min(1, (now - startedAt) / ms);
+      view.setFocus(from + (to - from) * easeInOut(k), mode);
+      if (!is3D) draw();                                 // 2D must be redrawn every frame
+      if (k < 1) requestAnimationFrame(frame);
+      else done(true);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// Keep redrawing the 2D board while the winner hops (3D animates by itself).
+function partyLoop(current, shot) {
+  if (game !== current || shot !== focusId) return;
+  if (!is3D) draw();
+  requestAnimationFrame(() => partyLoop(current, shot));
+}
+
+// Fill the "Congratz" card from the finished game.
+function fillWinCard(current) {
+  const won = current.winner === "player";
+  winTitle.textContent = t(won ? "win.title" : "win.lose");
+  winStats.textContent = won
+    ? t("win.stats", { cost: current.cost, best: current.bestCost, eff: efficiency(current) })
+    : t("win.statsLose", { rival: current.rival.totalCost, best: current.bestCost });
+}
+
+function onGameFinished() {
+  const current = game;
+  if (!current || !current.finished) return;
+
+  fillWinCard(current);
+  winOverlay.hidden = false;
+
+  if (current.winner === "player") {
+    animateFocus(0, 1, 1000, "party");       // fly to the idol; the winner keeps hopping
+    partyLoop(current, focusId);
+  }
 }
 
 function showGameStatus() {
@@ -110,18 +196,24 @@ function showGameStatus() {
 
   if (game.finished) {
     if (game.rival && game.winner === "rival") {
-      info.textContent =
-        `😭 Rival sampai duluan! Biaya rival: ${game.rival.totalCost} | Jalur terbaik: ${game.bestCost}. Coba lagi!`;
-    } else if (game.rival) {
-      info.textContent =
-        `🏆 Kamu menang lawan rival! Biayamu: ${game.cost} | Terbaik (A*): ${game.bestCost} | Hint: ${game.hints} | Efisiensi: ${efficiency(game)}%`;
+      info.textContent = t("info.rivalWon", { rival: game.rival.totalCost, best: game.bestCost });
     } else {
-      info.textContent =
-        `🎉 Sampai ke ${pilihan.name}! Biayamu: ${game.cost} | Terbaik (A*): ${game.bestCost} | Hint: ${game.hints} | Efisiensi: ${efficiency(game)}%`;
+      const key = game.rival ? "info.beatRival" : "info.reachedSolo";
+      info.textContent = t(key, {
+        name: pilihan.name,
+        cost: game.cost,
+        best: game.bestCost,
+        hints: game.hints,
+        eff: efficiency(game),
+      });
     }
   } else {
-    const label = game.rival ? "🏁 Balapan!" : "🎮 Pakai panah / WASD!";
-    info.textContent = `${label} Langkah: ${game.steps} | Biaya: ${game.cost} | Hint: ${game.hints}`;
+    info.textContent = t("info.progress", {
+      label: t(game.rival ? "info.race" : "info.solo"),
+      steps: game.steps,
+      cost: game.cost,
+      hints: game.hints,
+    });
   }
 }
 
@@ -136,13 +228,14 @@ function scheduleRival(current) {
     stepRival(current, goal);
     draw();
     showGameStatus();
+    if (current.finished) onGameFinished();
     scheduleRival(current);
   }, wait);
 }
 
 // 3 - 2 - 1 - GO! Returns false if the game was cancelled during the countdown.
 async function runCountdown(current) {
-  info.textContent = "🏁 Bersiap...";
+  info.textContent = t("info.getReady");
   for (const label of ["3", "2", "1", "GO!"]) {
     if (game !== current) return false;
     draw();
@@ -161,12 +254,21 @@ document.getElementById("btnPlay").addEventListener("click", async () => {
 
   if (current.bestCost === null) {          // goal is walled in
     draw();
-    info.textContent = "Level ini tidak mungkin diselesaikan 😢 Buka dulu jalan ke idol-nya ya.";
+    info.textContent = t("info.impossible");
     return;
   }
 
   game = current;
   document.activeElement.blur();            // so arrow keys don't hit a button or slider
+
+  // meet the idol up close first, then pull the camera back
+  info.textContent = t("info.meet", { name: pilihan.name });
+  await animateFocus(0, 1, 800, "face");    // fly in
+  if (game !== current) return;
+  await delay(1100);                        // look at the face for a moment
+  if (game !== current) return;
+  await animateFocus(1, 0, 800, "face");    // pull back
+  if (game !== current) return;
 
   if (current.rival) {                      // countdown only in race mode
     const ready = await runCountdown(current);
@@ -181,13 +283,17 @@ document.getElementById("btnPlay").addEventListener("click", async () => {
 
 document.getElementById("btnHint").addEventListener("click", () => {
   if (!game || game.finished || !game.started) {
-    info.textContent = "Hint hanya ada saat bermain 🎮 Klik Main dulu ya.";
+    info.textContent = t("info.hintOnly");
     return;
   }
   showHint(game, grid, goal);
   document.activeElement.blur();
   draw();
   showGameStatus();
+});
+
+document.getElementById("btnAgain").addEventListener("click", () => {
+  document.getElementById("btnPlay").click();      // same level, same rival
 });
 
 const KEY_MOVES = {
@@ -214,6 +320,7 @@ document.addEventListener("keydown", (e) => {
     if (game.finished && game.rivalTimer) clearTimeout(game.rivalTimer);
     draw();
     showGameStatus();
+    if (game.finished) onGameFinished();
   }
 });
 
@@ -296,7 +403,7 @@ document.getElementById("btnBfs").addEventListener("click", () => jalankan(bfs))
 document.getElementById("btnDfs").addEventListener("click", () => jalankan(dfs));
 document.getElementById("btnAstar").addEventListener("click", () => jalankan(astar));
 
-// ---------- alat gambar ----------
+// ---------- drawing tools ----------
 const btnTembok = document.getElementById("alatTembok");
 const btnKerumunan = document.getElementById("alatKerumunan");
 
@@ -311,7 +418,7 @@ btnKerumunan.addEventListener("click", () => {
   btnTembok.classList.remove("aktif");
 });
 
-// ---------- menu artis ----------
+// ---------- artist menu ----------
 const bar = document.getElementById("artistBar");
 
 function renderMenu() {
@@ -326,6 +433,7 @@ function renderMenu() {
       info.textContent = "";
       draw();
       renderMenu();
+      if (idolEditor) idolEditor.refresh();
     });
     bar.appendChild(tombol);
   }
@@ -347,7 +455,7 @@ document.getElementById("btnTambah").addEventListener("click", () => {
 
 document.getElementById("btnHapus").addEventListener("click", () => {
   if (artists.length <= 1) {
-    studioInfo.textContent = "Minimal harus ada 1 artis ya 😅";
+    studioInfo.textContent = t("studio.minOne");
     return;
   }
   hapusArtis(pilihan);
@@ -359,13 +467,13 @@ document.getElementById("btnHapus").addEventListener("click", () => {
   renderMenu();
 });
 
-// ---------- studio dekorasi ----------
+// ---------- decoration studio ----------
 const btnBulat = document.getElementById("bentukBulat");
 const btnKotak = document.getElementById("bentukKotak");
 
 document.getElementById("btnEditStudio").addEventListener("click", () => {
   if (!pilihan.img) {
-    studioInfo.textContent = "Artis ini belum punya foto. Upload dulu ya 📷";
+    studioInfo.textContent = t("studio.noPhoto");
     return;
   }
   studioInfo.textContent = "";
@@ -375,7 +483,7 @@ document.getElementById("btnEditStudio").addEventListener("click", () => {
 
 document.getElementById("btnPakaiGoal").addEventListener("click", async () => {
   if (!studioArtis) {
-    studioInfo.textContent = "Klik 'Edit bias terpilih' dulu ya ✏️";
+    studioInfo.textContent = t("studio.clickEdit");
     return;
   }
   const { img, stikers, url } = await ambilHasil();
@@ -386,7 +494,7 @@ document.getElementById("btnPakaiGoal").addEventListener("click", async () => {
   runId++;
   draw();
   renderMenu();
-  studioInfo.textContent = `✅ Dekorasi ${studioArtis.name} disimpan! Goal sudah berubah.`;
+  studioInfo.textContent = t("studio.saved", { name: studioArtis.name });
 });
 
 btnBulat.addEventListener("click", () => {
@@ -402,13 +510,63 @@ btnKotak.addEventListener("click", () => {
 
 document.getElementById("btnUnduh").addEventListener("click", () => unduhPng(pilihan.name));
 
-// ---------- mulai ----------
+// ---------- 2D / 3D toggle ----------
+const btn3d = document.getElementById("btn3d");
+
+function updateViewButton() {
+  btn3d.textContent = t(is3D ? "board.view2d" : "board.view3d");
+}
+
+function setMode3D(on) {
+  runId++;                                   // cancel a running search animation
+  focusId++;                                 // cancel a camera shot
+  view2d.setFocus(0);
+  view3d.setFocus(0);
+  is3D = on;
+  view = on ? view3d : view2d;
+  canvas.hidden = on;
+  document.getElementById("board3d").hidden = !on;
+  view3d.setActive(on);
+  updateViewButton();
+  draw();
+
+  if (game && game.finished && game.winner === "player") {   // switched views during the party
+    animateFocus(0, 1, 600, "party");
+    partyLoop(game, focusId);
+  }
+}
+
+btn3d.addEventListener("click", () => setMode3D(!is3D));
+
+// ---------- idol look editor (needs `pilihan`, so it is created here) ----------
+idolEditor = initIdolEditor({ getArtist: () => pilihan, onChange: draw });
+
+// ---------- language switch ----------
+document.querySelectorAll("#langSwitch button").forEach((button) => {
+  button.addEventListener("click", () => setLang(button.dataset.lang));
+});
+
+onLangChange(() => {
+  updateViewButton();
+  if (game) {
+    showGameStatus();
+    if (game.finished && !winOverlay.hidden) fillWinCard(game);
+  } else {
+    info.textContent = "";
+  }
+  studioInfo.textContent = "";
+});
+
+// ---------- start ----------
 async function mulai() {
+  applyTexts();
+  updateViewButton();
   renderMenu();
   showScreen("menu");      // start on the main menu
   await muatArtis();       // then load the saved artists
   pilihan = artists[0];
   renderMenu();
+  idolEditor.refresh();
   draw();
 }
 mulai();

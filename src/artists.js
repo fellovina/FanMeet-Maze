@@ -47,6 +47,7 @@ function keRecord(a, i) {
     file: a.file || null,          // foto asli
     hasilUrl: a.hasilUrl || null,  // hasil dekorasi (PNG dalam bentuk teks)
     stikers: a.stikers || [],
+    look: a.look || null,          // idol look chosen in the Idol Look screen
   };
 }
 
@@ -59,6 +60,7 @@ async function dariRecord(rec) {
     hasil: null,
     hasilUrl: rec.hasilUrl,
     stikers: rec.stikers,
+    look: rec.look || null,
   };
   if (rec.file) artis.img = await muatGambar(URL.createObjectURL(rec.file));
   if (rec.hasilUrl) artis.hasil = await muatGambar(rec.hasilUrl);

@@ -4,114 +4,184 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fanmeet Maze</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- ===== MAIN MENU ===== -->
-  <main id="menuScreen" data-screen="menu">
-    <h1 class="logo">🎀 Fanmeet Maze</h1>
-    <p class="tagline">Temukan jalan menuju bias-mu!</p>
+  <!-- floating background decorations -->
+  <div class="bg-deco" aria-hidden="true">
+    <span style="left:6%;  top:12%; animation-delay:0s">💖</span>
+    <span style="left:88%; top:9%;  animation-delay:1.5s">✨</span>
+    <span style="left:14%; top:46%; animation-delay:3s">🎀</span>
+    <span style="left:92%; top:42%; animation-delay:2s">⭐</span>
+    <span style="left:4%;  top:78%; animation-delay:4s">🎤</span>
+    <span style="left:84%; top:80%; animation-delay:1s">💜</span>
+    <span style="left:48%; top:3%;  animation-delay:5s">✨</span>
+    <span style="left:50%; top:92%; animation-delay:2.5s">💖</span>
+  </div>
 
-    <div class="menu-buttons">
-      <button id="goPlay" class="menu-btn">🎮 Main</button>
-      <button id="goWatch" class="menu-btn">👀 Lihat Proses Algoritma</button>
-      <button id="goStudio" class="menu-btn">🎨 Studio Dekorasi</button>
-    </div>
+  <!-- language switch (always visible) -->
+  <div id="langSwitch">
+    <button data-lang="id" class="aktif">ID</button>
+    <button data-lang="en">EN</button>
+  </div>
 
-    <details class="how-to">
-      <summary>📖 Cara main</summary>
-      <ul>
-        <li>Pilih bias-mu di bagian atas, itu tujuanmu.</li>
-        <li>Gerak pakai <b>panah</b> atau <b>WASD</b>.</li>
-        <li>Kerumunan 👥 memperlambat dan menguras biaya 5x.</li>
-        <li>Pilih rival untuk balapan, atau main santai tanpa rival.</li>
-        <li>💡 Hint membantu, tapi mengurangi efisiensi 10% tiap pakai.</li>
-        <li>Mau lihat cara algoritma mencari jalan? Pilih <b>Lihat Proses</b>.</li>
-      </ul>
-    </details>
-  </main>
+  <div class="app">
 
-  <!-- ===== TOP BAR (all screens except menu) ===== -->
-  <header id="topBar" data-screen="play watch studio">
-    <button id="btnMenu">🏠 Menu</button>
-    <div id="artistBar"></div>
-  </header>
+    <!-- ===== MAIN MENU ===== -->
+    <main id="menuScreen" data-screen="menu">
+      <h1 class="logo">🎀 Fanmeet Maze</h1>
+      <p class="tagline" data-i18n="tagline">Temukan jalan menuju bias-mu!</p>
 
-  <!-- ===== PLAY CONTROLS ===== -->
-  <section class="toolbar" data-screen="play">
-    <select id="rivalSelect">
-      <option value="none">Tanpa rival (santai)</option>
-      <option value="astar">Rival: A* (jago)</option>
-      <option value="bfs">Rival: BFS</option>
-      <option value="dfs">Rival: DFS (muter-muter)</option>
-    </select>
-    <button id="btnPlay">🎮 Main</button>
-    <button id="btnHint">💡 Hint</button>
-  </section>
+      <div class="menu-buttons">
+        <button id="goPlay" class="menu-btn" data-i18n="menu.play">🎮 Main</button>
+        <button id="goWatch" class="menu-btn" data-i18n="menu.watch">👀 Lihat Proses Algoritma</button>
+        <button id="goStudio" class="menu-btn" data-i18n="menu.studio">🎨 Studio Dekorasi</button>
+        <button id="goAvatar" class="menu-btn" data-i18n="menu.avatar">🧑‍🎤 Avatar Kamu</button>
+        <button id="goIdol" class="menu-btn" data-i18n="menu.idol">💃 Tampilan Idol</button>
+      </div>
 
-  <!-- ===== WATCH-THE-PROCESS CONTROLS ===== -->
-  <section class="toolbar" data-screen="watch">
-    <button id="btnBfs">Cari Jalan (BFS)</button>
-    <button id="btnDfs">Cari Jalan (DFS)</button>
-    <button id="btnAstar">Cari Jalan (A*)</button>
-    Kecepatan: <input type="range" id="speedSlider" min="1" max="100" value="90">
-  </section>
+      <details class="how-to">
+        <summary data-i18n="how.title">📖 Cara main</summary>
+        <ul>
+          <li data-i18n-html="how.1"></li>
+          <li data-i18n-html="how.2"></li>
+          <li data-i18n-html="how.3"></li>
+          <li data-i18n-html="how.4"></li>
+          <li data-i18n-html="how.5"></li>
+          <li data-i18n-html="how.6"></li>
+        </ul>
+      </details>
+    </main>
 
-  <!-- ===== BOARD (play + watch) ===== -->
-  <section id="boardArea" data-screen="play watch">
-    <div class="toolbar">
-      Ukuran: <select id="gridSize"></select>
-      Tingkat: 
-      <select id="difficulty">
-        <option value="easy">Mudah</option>
-        <option value="medium" selected>Sedang</option>
-        <option value="hard">Sulit</option>
+    <!-- ===== TOP BAR (all screens except menu) ===== -->
+    <header id="topBar" data-screen="play watch studio avatar idol">
+      <button id="btnMenu" data-i18n="nav.menu">🏠 Menu</button>
+    </header>
+
+    <!-- idols to choose from: not needed on the avatar screen -->
+    <div id="artistBar" data-screen="play watch studio idol"></div>
+
+    <!-- ===== PLAY CONTROLS ===== -->
+    <section class="toolbar" data-screen="play">
+      <select id="rivalSelect">
+        <option value="none" data-i18n="rival.none">Tanpa rival (santai)</option>
+        <option value="astar" data-i18n="rival.astar">Rival: A* (jago)</option>
+        <option value="bfs" data-i18n="rival.bfs">Rival: BFS</option>
+        <option value="dfs" data-i18n="rival.dfs">Rival: DFS (muter-muter)</option>
       </select>
-      <button id="btnRandom">🎲 Acak rintangan</button>
-      <button id="btnReset">Reset</button>
-    </div>
-    <div class="toolbar">
-      Alat gambar:
-      <button id="alatTembok" class="aktif">█ Tembok</button>
-      <button id="alatKerumunan">👥 Kerumunan</button>
-    </div>
+      <button id="btnPlay" class="primary" data-i18n="play.start">🎮 Main</button>
+      <button id="btnHint" data-i18n="play.hint">💡 Hint</button>
+    </section>
 
-    <canvas id="board" width="600" height="600"></canvas>
-    <p id="info"></p>
-  </section>
+    <!-- ===== WATCH-THE-PROCESS CONTROLS ===== -->
+    <section class="toolbar" data-screen="watch">
+      <button id="btnBfs" data-i18n="watch.bfs">Cari Jalan (BFS)</button>
+      <button id="btnDfs" data-i18n="watch.dfs">Cari Jalan (DFS)</button>
+      <button id="btnAstar" data-i18n="watch.astar">Cari Jalan (A*)</button>
+      <label class="inline"><span data-i18n="watch.speed">Kecepatan:</span>
+        <input type="range" id="speedSlider" min="1" max="100" value="90">
+      </label>
+    </section>
 
-  <!-- ===== STUDIO ===== -->
-  <section id="studioScreen" data-screen="studio">
-    <h2>🎨 Studio Dekorasi</h2>
+    <!-- ===== BOARD (play + watch) ===== -->
+    <section id="boardArea" data-screen="play watch">
+      <div class="toolbar">
+        <label class="inline"><span data-i18n="board.size">Ukuran:</span> <select id="gridSize"></select></label>
+        <label class="inline"><span data-i18n="board.level">Tingkat:</span>
+          <select id="difficulty">
+            <option value="easy" data-i18n="board.easy">Mudah</option>
+            <option value="medium" data-i18n="board.medium" selected>Sedang</option>
+            <option value="hard" data-i18n="board.hard">Sulit</option>
+          </select>
+        </label>
+        <button id="btnRandom" data-i18n="board.random">🎲 Acak rintangan</button>
+        <button id="btnReset" data-i18n="board.reset">Reset</button>
+        <button id="btn3d">🧊 Tampilan 3D</button>
+      </div>
+      <div class="toolbar">
+        <span data-i18n="board.tool">Alat gambar:</span>
+        <button id="alatTembok" class="aktif" data-i18n="board.wall">█ Tembok</button>
+        <button id="alatKerumunan" data-i18n="board.crowd">👥 Kerumunan</button>
+      </div>
 
-    <div class="toolbar">
-      <input type="text" id="namaArtis" placeholder="Nama artis">
-      <input type="file" id="fotoArtis" accept="image/*">
-      <button id="btnTambah">+ Tambah artis</button>
-      <button id="btnHapus">🗑️ Hapus bias terpilih</button>
-    </div>
+      <div id="boardStage">
+        <canvas id="board" width="600" height="600"></canvas>
+        <div id="board3d" hidden></div>
 
-    <div class="toolbar">
-      <button id="btnEditStudio">✏️ Edit bias terpilih</button>
-      <button id="bentukBulat" class="aktif">⚪ Bulat</button>
-      <button id="bentukKotak">▢ Kotak</button>
-      <button id="btnPakaiGoal">💾 Simpan & pakai sebagai goal</button>
-      <button id="btnUnduh">⬇️ Unduh PNG</button>
-    </div>
+        <div id="winOverlay" hidden>
+          <h2 id="winTitle">🎉 Congratz!</h2>
+          <p id="winStats"></p>
+          <button id="btnAgain" class="menu-btn" data-i18n="win.again">🔁 Main lagi</button>
+        </div>
+      </div>
+      <p id="info"></p>
+    </section>
 
-    <div id="paletStiker"></div>
+    <!-- ===== STUDIO ===== -->
+    <section id="studioScreen" data-screen="studio">
+      <h2 data-i18n="studio.title">🎨 Studio Dekorasi</h2>
 
-    <div class="toolbar">
-      Ukuran stiker: <input type="range" id="ukuranStiker" min="20" max="250" value="70">
-      Putar stiker: <input type="range" id="putarStiker" min="-180" max="180" value="0">
-      <button id="btnHapusStiker">🗑️ Hapus stiker</button>
-    </div>
+      <div class="toolbar">
+        <input type="text" id="namaArtis" data-i18n-placeholder="studio.namePlaceholder" placeholder="Nama artis">
+        <input type="file" id="fotoArtis" accept="image/*">
+        <button id="btnTambah" data-i18n="studio.add">+ Tambah artis</button>
+        <button id="btnHapus" data-i18n="studio.delete">🗑️ Hapus bias terpilih</button>
+      </div>
 
-    <canvas id="studio" width="400" height="400"></canvas>
-    <p id="studioInfo"></p>
-  </section>
+      <div class="toolbar">
+        <button id="btnEditStudio" data-i18n="studio.edit">✏️ Edit bias terpilih</button>
+        <button id="bentukBulat" class="aktif" data-i18n="studio.round">⚪ Bulat</button>
+        <button id="bentukKotak" data-i18n="studio.square">▢ Kotak</button>
+        <button id="btnPakaiGoal" class="primary" data-i18n="studio.save">💾 Simpan & pakai sebagai goal</button>
+        <button id="btnUnduh" data-i18n="studio.download">⬇️ Unduh PNG</button>
+      </div>
 
+      <div id="paletStiker"></div>
+
+      <div class="toolbar">
+        <label class="inline"><span data-i18n="studio.stickerSize">Ukuran stiker:</span>
+          <input type="range" id="ukuranStiker" min="20" max="250" value="70"></label>
+        <label class="inline"><span data-i18n="studio.stickerRotate">Putar stiker:</span>
+          <input type="range" id="putarStiker" min="-180" max="180" value="0"></label>
+        <button id="btnHapusStiker" data-i18n="studio.stickerDelete">🗑️ Hapus stiker</button>
+      </div>
+
+      <canvas id="studio" width="400" height="400"></canvas>
+      <p id="studioInfo"></p>
+    </section>
+
+    <!-- ===== AVATAR CREATOR ===== -->
+    <section id="avatarScreen" data-screen="avatar">
+      <h2 data-i18n="avatar.title">🧑‍🎤 Avatar Kamu</h2>
+      <div id="avatarPreview"></div>
+      <div id="avatarOptions"></div>
+      <p data-i18n="avatar.saved">Pilihanmu tersimpan otomatis ✨</p>
+    </section>
+
+    <!-- ===== IDOL LOOK ===== -->
+    <section id="idolScreen" data-screen="idol">
+      <h2 data-i18n="idol.title">💃 Tampilan Idol</h2>
+      <p data-i18n="idol.pick">Pilih idol di atas, lalu atur tampilannya di sini.</p>
+      <div id="idolPreview"></div>
+      <div id="idolOptions"></div>
+      <p data-i18n="avatar.saved">Pilihanmu tersimpan otomatis ✨</p>
+    </section>
+
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
   <script type="module" src="src/main.js"></script>
+
 </body>
 </html>
