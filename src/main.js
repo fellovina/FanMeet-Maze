@@ -1,10 +1,11 @@
-import { ROWS, COLS, CELL, createGrid, start, goal, biaya } from "./grid.js";
+import { createGrid, start, goal, biaya } from "./grid.js";
 import { bfs, dfs, astar } from "./algorithms.js";
 import { artists, tambahArtis, hapusArtis, muatArtis, simpanArtis } from "./artists.js";
 import { muatStudio, ambilHasil, setBentuk, unduhPng } from "./studio.js";
+import { createView2D } from "./view2d.js";
 
 const canvas = document.getElementById("board");
-const ctx = canvas.getContext("2d");
+const view = createView2D(canvas);
 const info = document.getElementById("info");
 let grid = createGrid();
 let runId = 0;          // penanda animasi yang sedang berjalan
@@ -14,54 +15,16 @@ let studioArtis = null; // artis yang sedang dibuka di studio
 
 const delay = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
 
-function drawCell(r, c, warna) {
-  ctx.fillStyle = warna;
-  ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
-  ctx.strokeStyle = "#ccc";
-  ctx.strokeRect(c * CELL, r * CELL, CELL, CELL);
+const speedSlider = document.getElementById("speedSlider");
 
-  if (grid[r][c] === 2) {               // tanda kerumunan tetap terlihat
-    ctx.font = `${CELL - 12}px serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("👥", c * CELL + CELL / 2, r * CELL + CELL / 2 + 1);
-  }
+// slider right = faster: value 100 -> 5 ms, value 1 -> 104 ms per step
+function stepDelay() {
+  return 105 - Number(speedSlider.value);
 }
 
-function drawGoal() {
-  const [r, c] = goal;
-  const x = c * CELL;
-  const y = r * CELL;
-  drawCell(r, c, "#fce4ec");
-
-  if (pilihan.hasil) {
-    ctx.drawImage(pilihan.hasil, x, y, CELL, CELL);   // hasil dekorasi, apa adanya
-  } else if (pilihan.img) {
-    const img = pilihan.img;
-    const s = Math.min(img.width, img.height);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x + CELL / 2, y + CELL / 2, CELL / 2 - 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, x, y, CELL, CELL);
-    ctx.restore();
-  } else {
-    ctx.font = `${CELL - 8}px serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(pilihan.emoji, x + CELL / 2, y + CELL / 2 + 1);
-  }
-}
-
+// thin wrapper so the rest of this file stays the same
 function draw() {
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const warna = grid[r][c] === 1 ? "#333" : grid[r][c] === 2 ? "#ffe0b2" : "#fff";
-      drawCell(r, c, warna);
-    }
-  }
-  drawCell(start[0], start[1], "#4caf50"); // Start hijau
-  drawGoal();
+  view.render(grid, pilihan);
 }
 
 function adalahStartAtauGoal(r, c) {
@@ -86,8 +49,8 @@ async function jalankan(cari) {
   // Tahap 1: riak biru
   for (const [r, c] of visitedOrder) {
     if (id !== runId) return; // dibatalkan (klik/reset)
-    if (!adalahStartAtauGoal(r, c)) drawCell(r, c, "#90caf9");
-    await delay(15);
+    if (!adalahStartAtauGoal(r, c)) view.markCell(grid, r, c, "#90caf9");
+    await delay(stepDelay());
   }
 
   if (path.length === 0) {
@@ -98,25 +61,49 @@ async function jalankan(cari) {
   // Tahap 2: jalur kuning
   for (const [r, c] of path) {
     if (id !== runId) return;
-    if (!adalahStartAtauGoal(r, c)) drawCell(r, c, "#ffeb3b");
-    await delay(40);
+    if (!adalahStartAtauGoal(r, c)) view.markCell(grid, r, c, "#ffeb3b");
+    await delay(stepDelay() * 2);   // path animation is a bit slower for effect
   }
   info.textContent = `🎉 Sampai ke ${pilihan.name}! | Dikunjungi: ${visitedOrder.length} | Langkah: ${path.length - 1} | Biaya: ${hitungBiaya(path)}`;
 }
 
-// ---------- kanvas grid ----------
-canvas.addEventListener("click", (e) => {
-  const kotak = canvas.getBoundingClientRect();
-  const c = Math.floor((e.clientX - kotak.left) / CELL);
-  const r = Math.floor((e.clientY - kotak.top) / CELL);
-  if (adalahStartAtauGoal(r, c)) return;
+// ---------- painting on the grid (click or drag) ----------
+let isDrawing = false;
+let paintValue = 1; // value written while dragging: 0 = erase, otherwise the tool
 
-  runId++;                                       // hentikan animasi kalau sedang jalan
-  grid[r][c] = grid[r][c] === alat ? 0 : alat;   // klik lagi = hapus
+function paintCell({ row, col }) {
+  if (adalahStartAtauGoal(row, col)) return;      // start and goal stay free
+  if (grid[row][col] === paintValue) return;      // nothing changes, skip redraw
+  runId++;                                        // cancel a running animation
+  grid[row][col] = paintValue;
   info.textContent = "";
   draw();
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const cell = view.getCellFromEvent(e);
+  if (!cell || adalahStartAtauGoal(cell.row, cell.col)) return;
+
+  isDrawing = true;
+  canvas.setPointerCapture(e.pointerId);
+  // clicking a cell that already holds the current tool = erase mode
+  paintValue = grid[cell.row][cell.col] === alat ? 0 : alat;
+  paintCell(cell);
 });
 
+canvas.addEventListener("pointermove", (e) => {
+  if (!isDrawing) return;
+  const cell = view.getCellFromEvent(e);
+  if (cell) paintCell(cell);
+});
+
+function stopDrawing() {
+  isDrawing = false;
+}
+canvas.addEventListener("pointerup", stopDrawing);
+canvas.addEventListener("pointercancel", stopDrawing);
+
+// ---------- algorithm buttons ----------
 document.getElementById("btnBfs").addEventListener("click", () => jalankan(bfs));
 document.getElementById("btnDfs").addEventListener("click", () => jalankan(dfs));
 document.getElementById("btnAstar").addEventListener("click", () => jalankan(astar));
@@ -209,7 +196,7 @@ document.getElementById("btnPakaiGoal").addEventListener("click", async () => {
     info.textContent = "Klik 'Edit bias terpilih' dulu ya ✏️";
     return;
   }
-  const { img, stikers, url } = await ambilHasil();   // ← `url` sekarang ikut diambil
+  const { img, stikers, url } = await ambilHasil();
   studioArtis.hasil = img;
   studioArtis.hasilUrl = url;
   studioArtis.stikers = stikers;

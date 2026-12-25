@@ -2,6 +2,7 @@ body { font-family: sans-serif; margin: 16px; }
 button { margin: 2px; padding: 6px 10px; cursor: pointer; }
 button.aktif { background: #e91e63; color: white; border: none; border-radius: 4px; }
 #info { font-weight: bold; }
+#board { touch-action: none; }
 
 #studio {
   background-color: white;
