@@ -4,7 +4,9 @@ A pathfinding game and visualizer with a fan-meeting theme. Pick your favorite a
 
 **Live demo:** _add your GitHub Pages link here_
 
-![Fanmeet Maze screenshot](docs/screenshot-menu.png)
+| Menu | 3D board | Idol Look |
+| --- | --- | --- |
+| ![Menu](docs/menu.png) | ![3D board](docs/board3d.png) | ![Idol Look](docs/idol-look.png) |
 
 ## Features
 
@@ -15,6 +17,7 @@ A pathfinding game and visualizer with a fan-meeting theme. Pick your favorite a
 - **2D and 3D views** – the 3D view (Three.js) shows the idol as a little character with their photo as the face and a big poster behind.
 - **Cinematic camera** – meet the idol up close before the race; zoom in and celebrate when you win.
 - **Decoration studio** – add stickers to an artist's photo, choose round or square, export as PNG.
+- **Idol Look editor** – style each idol (hairstyle, colors, outfit, accessory), resize the photo face, toggle the poster; saved per idol.
 - **Avatar creator** – skin, hairstyle, hair color, outfit and accessory, saved in your browser.
 - **Bilingual UI** – switch between Indonesian and English any time (top right).
 
@@ -36,11 +39,16 @@ The 3D view loads Three.js from a CDN, so an internet connection is required.
 | `src/game.js` | game rules: moves, cost, hints, rival, efficiency |
 | `src/view2d.js`, `src/view3d.js` | two interchangeable renderers that only *read* the data |
 | `src/avatar*.js` | player avatar data, 2D drawing, 3D model, creator screen |
+| `src/idolLook.js`, `src/idolEditor.js` | the idol's look and its editor screen |
 | `src/studio.js`, `src/artists.js`, `src/storage.js` | photo decorations and IndexedDB persistence |
 | `src/i18n.js` | Indonesian / English texts |
 | `src/main.js` | glues everything together |
 
 **Efficiency** = best possible cost (from A\*) ÷ your cost, minus 10 points per hint.
+
+## Deploy (GitHub Pages)
+
+Repository **Settings → Pages → Deploy from a branch → `main` / root**. The site appears at `https://<username>.github.io/FanMeet-Maze/`.
 
 ## Privacy
 
