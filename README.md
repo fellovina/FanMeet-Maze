@@ -6,7 +6,6 @@ A pathfinding game and visualizer with a fan-meeting theme. Pick your favorite a
 
 | Menu | 3D board | Idol Look |
 | --- | --- | --- |
-| ![Menu](docs/menu.png) | ![3D board](docs/board3d.png) | ![Idol Look](docs/idol-look.png) |
 
 ## Features
 
